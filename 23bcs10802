@@ -1,0 +1,66 @@
+// Student Management System using Node.js, Express, and MongoDB (Mongoose)
+
+const express = require("express");
+const mongoose = require("mongoose");
+const app = express();
+
+app.use(express.json());
+
+// ✅ Connect to MongoDB
+mongoose.connect("mongodb://127.0.0.1:27017/studentDB", {
+  useNewUrlParser: true,
+  useUnifiedTopology: true,
+})
+.then(() => console.log("✅ MongoDB connected"))
+.catch((err) => console.error(err));
+
+// ✅ Model
+const studentSchema = new mongoose.Schema({
+  name: String,
+  age: Number,
+  course: String
+});
+const Student = mongoose.model("Student", studentSchema);
+
+// ✅ Controller Functions
+const studentController = {
+  getAll: async (req, res) => {
+    const students = await Student.find();
+    res.status(200).json(students);
+  },
+
+  getById: async (req, res) => {
+    const student = await Student.findById(req.params.id);
+    if (!student) return res.status(404).json({ message: "Student not found" });
+    res.status(200).json(student);
+  },
+
+  create: async (req, res) => {
+    const newStudent = new Student(req.body);
+    await newStudent.save();
+    res.status(201).json(newStudent);
+  },
+
+  update: async (req, res) => {
+    const updated = await Student.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!updated) return res.status(404).json({ message: "Student not found" });
+    res.status(200).json(updated);
+  },
+
+  delete: async (req, res) => {
+    const deleted = await Student.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: "Student not found" });
+    res.status(200).json({ message: "Student deleted", student: deleted });
+  }
+};
+
+// ✅ Routes
+app.get("/students", studentController.getAll);
+app.get("/students/:id", studentController.getById);
+app.post("/students", studentController.create);
+app.put("/students/:id", studentController.update);
+app.delete("/students/:id", studentController.delete);
+
+// ✅ Server
+app.listen(3000, () => console.log("🚀 Server running on port 3000"));
+
